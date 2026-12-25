@@ -3859,7 +3859,7 @@ fun NowPlayingScreen(
                                 CircleGlyph(
                                     icon = if (liked) BitChordIcons.StarFilled else BitChordIcons.Star,
                                     contentDescription = stringResource(
-                                        if (liked) Res.string.remove_from_liked else Res.string.like,
+                                        if (liked) Res.string.drunova_saved_see_lists else Res.string.like,
                                     ),
                                     onClick = onToggleLike,
                                     active = liked,

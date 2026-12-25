@@ -935,6 +935,7 @@ object AppSettings {
         prefs = context.getSharedPreferences("bitchord_settings", Context.MODE_PRIVATE)
         this.authStore = authStore
         com.music.bitchord.data.spotify.LocalPlaylistStore.init(context)
+        com.music.bitchord.data.AccountSaved.init(context)
         com.music.bitchord.data.spotify.LocalPlaylistStore.ensureLiked(
             context.getString(com.music.bitchord.R.string.drunova_liked),
         )

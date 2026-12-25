@@ -237,6 +237,7 @@ import com.music.bitchord.ui.components.DownloadManagerPage
 import com.music.bitchord.ui.components.AccountSavePanel
 import com.music.bitchord.ui.components.DeviceSavePanel
 import com.music.bitchord.ui.components.MoveSongPanel
+import com.music.bitchord.ui.components.rememberSavedPlaces
 import com.music.bitchord.ui.components.ReorderPlaylistPage
 import com.music.bitchord.ui.components.LongPressOrigin
 import com.music.bitchord.ui.components.MenuAnchor
@@ -1006,12 +1007,16 @@ private fun BitChordApp(
     val offlineLiked by OfflinePlaylists.liked.collectAsStateWithLifecycle()
     val offlinePlaylists by OfflinePlaylists.playlists.collectAsStateWithLifecycle()
     val offlinePlaylistGroups = remember(offlinePlaylists) { offlinePlaylists.map { it.toGroup() } }
+    // Drunova: a track in any playlist at all counts as saved, so its star
+    // stays marked even when it isn't in Me gusta.
+    val savedPlacesOf = rememberSavedPlaces(viewModel)
     val likeStatusOf: (Song) -> LikeStatus = { song ->
         val uri = song.localUri
-        when {
+        val rated = when {
             uri != null -> if (uri in offlineLiked) LikeStatus.LIKE else LikeStatus.INDIFFERENT
             else -> likeStatuses[song.videoId] ?: LikeStatus.INDIFFERENT
         }
+        if (rated == LikeStatus.INDIFFERENT && savedPlacesOf(song).any) LikeStatus.LIKE else rated
     }
     // Which tracks are being held on YouTube's own upload, so the player's menu
     // offers the way back out of a revert rather than the revert again.
@@ -1142,18 +1147,21 @@ private fun BitChordApp(
     // The heart. A file on the device goes to its offline Liked list; anything
     // else to Drunova's Me gusta (and the account's likes, when signed in),
     // with the save panel to file it into other playlists too.
-    val removedFromLikedText = stringResource(R.string.drunova_removed_from_liked)
     val toggleLikeOf: (Song) -> Unit = { song ->
-        // Drunova: the like is saved first; the panel then shows it already
-        // ticked in Me gusta, with the other lists one tap away.
-        if (song.localUri != null) {
-            if (OfflinePlaylists.toggleLike(song)) offlinePlaylistTarget = song
-            else showQueueNotice(removedFromLikedText)
-        } else if (viewModel.toggleDrunovaLike(song)) {
+        // Drunova: a track that isn't saved goes to Me gusta first; the panel
+        // then shows where it is. One that is saved is left as it is and the
+        // panel opens on its lists, where a tap takes it out of any of them.
+        val saved = likeStatusOf(song) == LikeStatus.LIKE
+        val places = savedPlacesOf(song)
+        val onDevice = if (saved) places.offline && !places.library else song.localUri != null
+        if (!saved) {
+            if (onDevice) OfflinePlaylists.toggleLike(song) else viewModel.toggleDrunovaLike(song)
+        }
+        if (onDevice) {
+            offlinePlaylistTarget = song
+        } else {
             viewModel.loadPlaylists()
             playlistTarget = song
-        } else {
-            showQueueNotice(removedFromLikedText)
         }
     }
     LaunchedEffect(queueNotice?.id) {

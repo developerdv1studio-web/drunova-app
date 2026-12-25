@@ -13,6 +13,7 @@ import com.music.bitchord.auth.sessionId
 import com.music.bitchord.auth.adjacentProfile
 import com.music.bitchord.data.AppUpdateChecker
 import com.music.bitchord.data.LocalMediaRepository
+import com.music.bitchord.data.AccountSaved
 import com.music.bitchord.data.LikeState
 import com.music.bitchord.data.YtMusicRepository
 import com.music.bitchord.data.spotify.LocalPlaylist
@@ -1117,12 +1118,45 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     ) {
         if (!requireSignIn() || playlists.isEmpty()) return
         viewModelScope.launch {
-            val outcomes = playlists.map { addOne(it, song) }
+            val outcomes = playlists.map { list ->
+                addOne(list, song).also {
+                    if (it != AddOutcome.FAILED) AccountSaved.add(list.playlistId, listOf(song.videoId))
+                }
+            }
             onResult(
                 outcomes.count { it == AddOutcome.ADDED },
                 outcomes.count { it == AddOutcome.ALREADY_THERE },
                 outcomes.count { it == AddOutcome.FAILED },
             )
+        }
+    }
+
+    /**
+     * Takes [song] out of one of the account's playlists from outside its page.
+     * The entry's own id is what YouTube removes by, so the list is read first.
+     */
+    fun removeFromAccountPlaylist(playlist: UserPlaylist, song: Song, onResult: (Boolean) -> Unit) {
+        if (!requireSignIn()) return
+        viewModelScope.launch {
+            val listed = YtMusicRepository.allSongs(playlist.browseId).getOrNull()
+            val entries = listed?.filter { it.videoId == song.videoId }
+                ?.mapNotNull { entry -> entry.setVideoId?.let { it to entry.videoId } }
+            val done = when {
+                listed == null -> false
+                listed.none { it.videoId == song.videoId } -> true
+                entries.isNullOrEmpty() -> false
+                else -> YtMusicRepository.removeFromPlaylist(playlist.playlistId, entries).isSuccess
+            }
+            if (done) {
+                libraryStale = true
+                _detailStack.value = _detailStack.value.map { page ->
+                    val songs = (page.songs as? UiState.Success)?.data
+                    if (page.browseId != playlist.browseId || songs == null) page
+                    else page.copy(songs = UiState.Success(songs.filterNot { it.videoId == song.videoId }))
+                }
+                AccountSaved.remove(playlist.playlistId, song.videoId)
+            }
+            onResult(done)
         }
     }
 
@@ -1297,6 +1331,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                             )
                         }
                     }
+                    AccountSaved.remove(playlistId, song.videoId)
                 },
                 onFailure = {},
             )
@@ -1596,6 +1631,18 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     init {
+        // Drunova: the account playlists that have been opened say which tracks
+        // are in them, for the star. Liked Music is left out: the rating is.
+        viewModelScope.launch {
+            combine(_detailStack, _playlists) { pages, lists -> pages to lists }.collect { (pages, lists) ->
+                for (page in pages) {
+                    val list = lists.firstOrNull { it.browseId == page.browseId } ?: continue
+                    if (list.browseId == YtMusicRepository.LIKED_MUSIC || list.playlistId == "LM") continue
+                    val songs = (page.songs as? UiState.Success)?.data ?: continue
+                    AccountSaved.add(list.playlistId, songs.map { it.videoId })
+                }
+            }
+        }
         startSearchPipeline()
         startSuggestPipeline()
         startTypeaheadMediaPipeline()
@@ -3721,6 +3768,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun signOut() {
+        AccountSaved.clear()
         // In a multi-account install, sign out removes only the current Google
         // session and restores another one. A legacy single-account install
         // retains the familiar full sign-out behaviour.
