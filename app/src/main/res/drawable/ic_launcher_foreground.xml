@@ -1,0 +1,26 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="144"
+    android:viewportHeight="144">
+    <!-- Drunova "d" note (LOGO DRUNOVA.pdf), centred in the adaptive icon safe zone. -->
+    <group android:pivotX="72" android:pivotY="72" android:scaleX="0.64" android:scaleY="0.64" android:translateX="2.15" android:translateY="5.22">
+    <group android:scaleY="-1" android:translateY="144">
+        <path android:pathData="M86.211 124.976C87.529 115.411 95.85 113.603 101.294 107.262 105.47 102.399 108.025 95.577 107.994 89.162 101.797 95.951 95.273 103.219 86.138 105.981V60.15C86.138 56.354 81.153 50.18 78.009 48.096 59.954 36.132 39.689 62.472 57.988 76.527 62.546 80.028 67.18 80.77 72.906 79.715 75.259 79.282 76.404 77.664 78.569 77.389V103.879C78.569 105.952 74.181 108.764 72.063 109.147 51.114 112.927 28.337 94.939 23.313 75.041 14.12 38.639 47.314 7.533 83.223 18.495 99.437 23.444 115.571 42.868 115.571 60.15V141.721C113.782 143.142 109.286 143.628 106.732 143.815 105.093 143.934 103.543 144 102.08 144 90.139 143.999 84.191 139.64 86.211 124.976Z">
+            <aapt:attr name="android:fillColor">
+                <gradient
+                    android:type="linear"
+                    android:startX="14"
+                    android:startY="72"
+                    android:endX="116"
+                    android:endY="72">
+                    <item android:offset="0" android:color="#FF005BAA" />
+                    <item android:offset="0.5" android:color="#FF00A9C2" />
+                    <item android:offset="1" android:color="#FF00F2D9" />
+                </gradient>
+            </aapt:attr>
+        </path>
+    </group>
+    </group>
+</vector>
